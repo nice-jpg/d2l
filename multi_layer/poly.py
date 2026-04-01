@@ -28,12 +28,17 @@ W, X, poly_X, y = [torch.tensor(x, dtype=
 def train(train_X, train_y, test_X, test_y, lr):
     loss = nn.MSELoss(reduction='none')
     input_shape = train_X.shape[-1]
-    net = nn.Sequential(nn.Linear(input_shape, 1, bias=False))
+    net = nn.Sequential(nn.Linear(input_shape, 1))
+    for param in net.parameters():
+        param.data.normal_()
     batch_size = 10
     train_data = torch.utils.data.TensorDataset(train_X, train_y.reshape(-1, 1))
     train_iter = data.DataLoader(train_data, batch_size=batch_size, shuffle=True)
     test_data = torch.utils.data.TensorDataset(test_X, test_y.reshape(-1, 1))
-    sgd = torch.optim.SGD(net.parameters(), lr=lr)
+    sgd = torch.optim.SGD(
+        [{"params": net[0].weight, 'weight_decay': 0.01},
+         {"params": net[0].bias,}],
+        lr=lr)
     for _ in range(500):
         net.train()
         for X, y in train_iter:
@@ -46,7 +51,7 @@ def train(train_X, train_y, test_X, test_y, lr):
     
     return net
 
-W_count = 4
+W_count = 8
 net = train(poly_X[:train_size, :W_count], y[:train_size], poly_X[train_size:, :W_count], y[train_size:], lr=0.01)
 
 def random_color():
